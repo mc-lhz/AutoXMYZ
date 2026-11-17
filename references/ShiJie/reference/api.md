@@ -5,6 +5,20 @@
 > ⚠️ API host：`/sjsy|/xeval|/xbag|/quesnair|/career_diary|/accounts` 均为 `https://api.shijieu.cn` 前缀（app.js 的 axios baseURL）。
 > `✅`=已用学生 JWT 实测；其余按 bundle 代码标注方法，未实测参数。
 
+## 登录：门户 SSO 两步换 JWT（✅ 2026-11-17 全链路实测，纯 HTTP）
+
+学校入口是门户菜单「生涯规划」，OAuth2 code 模式；`ShiJieSSO.py` 已封装。
+
+| 步骤 | 方法 | 端点 | 说明 |
+|---|---|---|---|
+| ① | GET | `https://xmyz.xmedu.cn/oauth2/oauth2!authorize.action?response_type=code&client_id=1003&redirect_uri=https%3A%2F%2Fxs.shijieu.cn%2Fthird-login%2Fxiamenyizhong` | 带门户 JSESSIONID（复用 CampusNet 登录态）；服务器端 302 落地 `xs.shijieu.cn/third-login/xiamenyizhong?code=<32位小写hex>`。⚠️ code 一次性、即取即用；门户会话失效时 302 到 `/account/open-api/index.html`（拿不到 code） |
+| ② | POST | `https://api.shijieu.cn/sjsy/api/student/registerByRemote?code=<code>&redirect=https%3A%2F%2Fxs.shijieu.cn` | body + form 头即可；`Set-Cookie XAUTH#sjsy#USER=<JWT>`（api.shijieu.cn 域）+ `xauth_sessionid` |
+| ③ | GET | `/sjsy/api/user/detail` | 带 JWT cookie → `code:200` + 学生档案 = 登录成功 |
+
+- 备选登录：xauth.shijieu.cn 账号密码（浏览器，无 OCR 验证码）；JWT 过期后重跑 ①② 即可
+- 已实测排除：门户 `iqboard!login.action` 任意 service 值均 302 到 index.html（那是 591iq 专用）；
+  `/sjsy/api/report/detail?code=…` 是教师端接口，学生 403「非老师用户」——别再试
+
 ## 学生档案 / 会话（sjsy）
 
 | 方法 | 端点 | 说明 |

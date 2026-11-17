@@ -1,10 +1,11 @@
-"""聚合契约审计 —— 三子技能分区结构（离线，无网络无凭据）。
+"""聚合契约审计 —— 四子技能分区结构（离线，无网络无凭据）。
 
 检查：
-  ① 结构：根 SKILL/AGENTS/README/VERSION + 三个 references/<Sub>/{SUBSKILL,AGENTS,tools,reference}
+  ① 结构：根 SKILL/AGENTS/README/VERSION + 四个 references/<Sub>/{SUBSKILL,AGENTS,tools,reference}
   ② 无游离 SKILL.md：references/** 下只允许 SUBSKILL.md（否则宿主会重复注册技能）
-  ③ 根 description：三站点路由关键词 + 「数据不互通」+ 懒加载声明
-  ④ 子树契约：依次子进程运行（各自根），CampusNet 9 项 / XmyzStudent 15 项 / XinYiWo 17 项且 FAIL=0
+  ③ 根 description：四站点路由关键词 + 「数据不互通」+ 懒加载声明
+  ④ 子树契约：依次子进程运行（各自根），CampusNet 9 项 / XmyzStudent 15 项 /
+     XinYiWo 17 项且 FAIL=0 / ShiJie 6 项
   ⑤ 各子树 reference 体积独立 ≤150KB
   ⑥ 根 tools/Login.py -h 冒烟；VERSION 格式
 """
@@ -29,7 +30,7 @@ def check(name, fn):
     return ok
 
 
-SUBS = {"CampusNet": 9, "XmyzStudent": 15, "XinYiWo": 17}
+SUBS = {"CampusNet": 9, "XmyzStudent": 15, "XinYiWo": 17, "ShiJie": 6}
 
 
 def structure_ok():
@@ -54,11 +55,12 @@ def no_stray_skill_md():
 
 def routing_keywords():
     t = open(os.path.join(ROOT, "SKILL.md"), encoding="utf-8").read()
-    must = ["CampusNet", "XmyzStudent", "XinYiWo", "数据不互通",
-            "不加载其他子技能", "xmyz.xmedu.cn", "xmyzstudent.com", "591iq.cn"]
+    must = ["CampusNet", "XmyzStudent", "XinYiWo", "ShiJie", "数据不互通",
+            "不加载其他子技能", "xmyz.xmedu.cn", "xmyzstudent.com", "591iq.cn",
+            "shijieu.cn"]
     miss = [k for k in must if k not in t[:6000]]
-    # 三站 description 触发词抽查
-    for kw in ("成绩查询", "唱票", "综评"):
+    # 四站 description 触发词抽查
+    for kw in ("成绩查询", "唱票", "综评", "生涯测评"):
         if kw not in t[:6000]:
             miss.append(kw)
     return (not miss), ("路由关键词齐备" if not miss else "缺 %s" % miss)
@@ -68,7 +70,8 @@ def subtree_contracts():
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     plan = [("CampusNet", "tools/TestCases/TestContract.py", r"(\d+)/\1 通过"),
             ("XmyzStudent", "tools/TestCases/TestHub.py", r"(\d+)/\1 通过"),
-            ("XinYiWo", "tools/TestCases/TestContract.py", r"FAIL=(\d+)")]
+            ("XinYiWo", "tools/TestCases/TestContract.py", r"FAIL=(\d+)"),
+            ("ShiJie", "tools/TestCases/TestContract.py", r"(\d+)/\1 通过")]
     bad = []
     for sub, script, pat in plan:
         cwd = os.path.join(ROOT, "references", sub)
@@ -84,7 +87,7 @@ def subtree_contracts():
             m = re.search(r"(\d+)/(\d+) 通过", out)
             if not m or m.group(1) != m.group(2) or int(m.group(2)) != SUBS[sub]:
                 bad.append("%s 契约未全过" % sub)
-    return (not bad), ("三子树契约全绿" if not bad else "；".join(bad))
+    return (not bad), ("四子树契约全绿" if not bad else "；".join(bad))
 
 
 def reference_budgets():
@@ -114,10 +117,10 @@ def version_and_cli():
 def main():
     print("AutoXMYZ 聚合契约审计（离线）")
     print("=" * 60)
-    for name, fn in [("结构·三子技能", structure_ok),
+    for name, fn in [("结构·四子技能", structure_ok),
                      ("结构·无游离 SKILL", no_stray_skill_md),
                      ("路由·根 description", routing_keywords),
-                     ("契约·三子树", subtree_contracts),
+                     ("契约·四子树", subtree_contracts),
                      ("体积·reference 分区", reference_budgets),
                      ("版本·VERSION+CLI", version_and_cli)]:
         check(name, fn)
